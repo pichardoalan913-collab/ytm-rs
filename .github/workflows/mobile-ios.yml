@@ -17,7 +17,9 @@ concurrency:
 jobs:
   ios:
     name: .ipa sin firmar
-    runs-on: macos-latest
+    # Los Mac ARM de GitHub se quedaban en cola por falta de capacidad hasta que se
+    # cancelaba el trabajo; el de Intel compila igual para el iPhone (aarch64-apple-ios).
+    runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@v5
 
