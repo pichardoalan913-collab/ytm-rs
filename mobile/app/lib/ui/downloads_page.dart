@@ -41,7 +41,9 @@ class _DownloadsPageState extends State<DownloadsPage> {
   void _reload() {
     final engine = _engine;
     if (engine != null && mounted) {
-      setState(() => _future = engine.downloads());
+      setState(() {
+        _future = engine.downloads();
+      });
     }
   }
 

@@ -27,13 +27,20 @@ class _LoaderState<T> extends State<Loader<T>> {
     }
   }
 
+  /// Con un bloque: setState no acepta una función que devuelva el Future.
+  void _retry() {
+    setState(() {
+      _future = _run();
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     return FutureBuilder<T>(
       future: _future,
       builder: (context, snap) {
         if (snap.hasError) {
-          return OfflineView(onRetry: () => setState(() => _future = _run()));
+          return OfflineView(onRetry: _retry);
         }
         if (!snap.hasData) {
           return const Center(child: CircularProgressIndicator());
