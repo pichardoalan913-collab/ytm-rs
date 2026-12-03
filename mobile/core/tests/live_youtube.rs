@@ -1,6 +1,7 @@
 //! Contra YouTube Music de verdad, sin sesión. Ignoradas por defecto: YouTube puede tratar
 //! las IPs de GitHub como bot. Corren en el job `live` de `mobile-core.yml`.
 
+use ytm_mobile_core::audio_file::{Prepared, prepare};
 use ytm_mobile_core::{browse, engine};
 
 fn init_tmp() {
@@ -28,4 +29,14 @@ fn radio_has_tracks() {
 fn home_has_shelves() {
     init_tmp();
     assert!(!engine::rt().block_on(browse::home()).unwrap().is_empty());
+}
+
+/// Una canción entera a la caché por alguna de las rutas AAC sin sesión.
+#[test]
+#[ignore]
+fn prepares_a_real_song() {
+    init_tmp();
+    let p = engine::rt().block_on(prepare("UTH1VNHLjng", &[])).unwrap();
+    let Prepared::File(f) = &p else { panic!("{p:?}") };
+    assert!(std::fs::metadata(&f.path).unwrap().len() > 500_000, "{}", f.path.display());
 }

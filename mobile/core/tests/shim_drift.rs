@@ -11,6 +11,8 @@ const UPSTREAM_HLS: &str = include_str!("../../../src/hls.rs");
 const SHIM_HLS: &str = include_str!("../src/hls.rs");
 const UPSTREAM_MAIN: &str = include_str!("../../../src/main.rs");
 const SHIM_LIB: &str = include_str!("../src/lib.rs");
+const UPSTREAM_VIDEO: &str = include_str!("../../../src/video.rs");
+const SHIM_VIDEO: &str = include_str!("../src/shim/video.rs");
 
 /// Los bloques de `src/backend.rs` que copia `shim/backend.rs`.
 const BACKEND_BLOCKS: &[&str] = &[
@@ -75,8 +77,15 @@ fn link_page_matches_upstream() {
 
 #[test]
 fn hls_adts_matches_upstream() {
-    for name in ["const RATES", "struct Adts", "fn adts_at"] {
+    for name in ["const RATES", "const TIMESTAMP_OWNER", "struct Adts", "fn adts_at", "fn id3"] {
         assert_eq!(block(UPSTREAM_HLS, name), block(SHIM_HLS, name), "{name} cambió en upstream: recopiar");
+    }
+}
+
+#[test]
+fn mp4_boxes_match_upstream() {
+    for name in ["pub(crate) fn be32", "pub(crate) fn be64", "pub(crate) fn boxes", "pub(crate) fn find"] {
+        assert_eq!(block(UPSTREAM_VIDEO, name), block(SHIM_VIDEO, name), "{name} cambió en upstream: recopiar");
     }
 }
 

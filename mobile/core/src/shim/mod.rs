@@ -12,3 +12,4 @@ pub mod link;
 pub mod proxy;
 pub mod turnstile;
 pub mod vault;
+pub mod video;

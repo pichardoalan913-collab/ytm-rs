@@ -15,6 +15,11 @@ mod innertube;
 #[allow(dead_code)]
 #[path = "../../../src/locale.rs"]
 mod locale;
+/// MP4 fragmentado (como lo da YouTube) a `.m4a` normal, para que el iPhone lo adelante
+/// y sepa su duración.
+#[allow(dead_code)]
+#[path = "../../../src/m4a.rs"]
+mod m4a;
 #[allow(dead_code)]
 #[path = "../../../src/lyrics.rs"]
 mod lyrics;
@@ -45,7 +50,7 @@ pub mod dto;
 pub mod engine;
 
 // El motor los pide por la ruta de la app de escritorio (`crate::backend::…`).
-use shim::{backend, i18n, jsc, link, proxy, turnstile, vault};
+use shim::{backend, i18n, jsc, link, proxy, turnstile, vault, video};
 
 /// Milisegundos desde 1970, según el reloj del sistema (0 si está antes). Copia de
 /// `unix_ms` en `src/main.rs`.
