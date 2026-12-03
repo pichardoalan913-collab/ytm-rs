@@ -37,10 +37,11 @@ class SessionStore {
   }
 
   Future<void> clear() async {
-    for (final key in (await _storage.readAll()).keys) {
-      if (key.startsWith(_prefix)) {
-        await _storage.delete(key: key);
-      }
+    // Una copia de las claves: borrar mientras se recorre el mapa de readAll() falla si
+    // es el mismo que el Llavero modifica (como en el de las pruebas).
+    final keys = (await _storage.readAll()).keys.where((k) => k.startsWith(_prefix)).toList();
+    for (final key in keys) {
+      await _storage.delete(key: key);
     }
   }
 }
