@@ -48,6 +48,8 @@ pub mod audio_file;
 pub mod browse;
 pub mod dto;
 pub mod engine;
+pub mod lyrics_api;
+pub mod session;
 
 // El motor los pide por la ruta de la app de escritorio (`crate::backend::…`).
 use shim::{backend, i18n, jsc, link, proxy, turnstile, vault, video};

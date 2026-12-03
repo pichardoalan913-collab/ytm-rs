@@ -9,7 +9,10 @@ use crate::model::{Card, Shelf, ShelfKind, Target, Thumb, Track};
 pub struct TrackDto {
     pub video_id: String,
     pub title: String,
+    /// Los artistas en una línea, como los muestra la app.
     pub artists: String,
+    /// Cada artista por separado: un nombre puede tener comas ("Tyler, The Creator").
+    pub artist_names: Vec<String>,
     pub album: Option<String>,
     pub album_id: Option<String>,
     pub duration_ms: Option<u64>,
@@ -102,6 +105,7 @@ impl From<&Track> for TrackDto {
             video_id: t.id.clone(),
             title: t.title.clone(),
             artists: t.artist_line(),
+            artist_names: t.artists.iter().map(|a| a.name.clone()).collect(),
             album: t.album.as_ref().map(|a| a.name.clone()),
             album_id: t.album.as_ref().and_then(|a| a.id.clone()),
             duration_ms: t.duration.map(|s| u64::from(s) * 1000),
@@ -202,6 +206,7 @@ mod tests {
     fn track_dto_joins_artists_and_takes_biggest_thumb() {
         let d = TrackDto::from(&track_with(&["A", "B"], &[(60, "s"), (544, "b"), (120, "m")]));
         assert_eq!(d.artists, "A, B");
+        assert_eq!(d.artist_names, ["A", "B"]);
         assert_eq!(d.thumb_url.as_deref(), Some("b"));
         assert_eq!(d.duration_ms, Some(90_000));
     }
