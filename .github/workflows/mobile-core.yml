@@ -39,3 +39,25 @@ jobs:
       - name: Pruebas
         if: ${{ !cancelled() }}
         run: cargo test
+
+  # Contra YouTube Music de verdad, sin sesión (tests/live_youtube.rs). Puede fallar sin
+  # que el motor esté mal: YouTube a veces trata las IPs de GitHub como bot.
+  live:
+    name: En vivo contra YouTube Music
+    needs: core
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    defaults:
+      run:
+        working-directory: mobile/core
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: mobile/core
+
+      - name: Pruebas en vivo
+        run: cargo test --test live_youtube -- --ignored
