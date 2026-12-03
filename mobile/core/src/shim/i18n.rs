@@ -110,7 +110,7 @@ fn render(value: &str, args: &[(&'static str, String)]) -> String {
 pub fn text(id: &'static str) -> &'static str {
     static KEPT: LazyLock<Mutex<HashMap<&'static str, &'static str>>> = LazyLock::new(Mutex::default);
     let mut kept = KEPT.lock().unwrap_or_else(|e| e.into_inner());
-    *kept.entry(id).or_insert_with(|| source(id).map_or(id, |v| -> &'static str { Box::leak(render(&v, &[]).into_boxed_str()) }))
+    kept.entry(id).or_insert_with(|| source(id).map_or(id, |v| -> &'static str { Box::leak(render(&v, &[]).into_boxed_str()) }))
 }
 
 /// El mensaje `id` con sus variables. Uno que no está aquí: `"id {nombre=valor, …}"`.
