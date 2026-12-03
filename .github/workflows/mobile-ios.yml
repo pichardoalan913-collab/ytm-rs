@@ -31,12 +31,14 @@ jobs:
         with:
           workspaces: mobile/core
 
-      # La misma versión mínima de iOS que la app, para que el enlazador no avise.
+      # La misma versión mínima de iOS que la app, para que el enlazador no avise. Solo el
+      # .a: ytm_exclude_from_backup está en rust_builder/ios/Classes/backup.m y se resuelve
+      # al armar el framework; una .dylib suelta no enlaza sin él.
       - name: Motor (libytm_mobile_core.a)
         working-directory: mobile/core
         env:
           IPHONEOS_DEPLOYMENT_TARGET: '13.0'
-        run: cargo build --release --target aarch64-apple-ios
+        run: cargo rustc --release --target aarch64-apple-ios --lib --crate-type staticlib
 
       # La del primer run en verde; se sube a mano, probando antes.
       - uses: subosito/flutter-action@v2
