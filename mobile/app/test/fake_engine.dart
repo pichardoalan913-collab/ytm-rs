@@ -4,11 +4,14 @@ import 'package:ytm_mobile/engine/music_engine.dart';
 TrackDto track(String id, String title, {String artist = 'Bad Bunny'}) =>
     TrackDto(videoId: id, title: title, artists: artist, artistNames: [artist]);
 
-/// Un motor con datos fijos que anota lo que se le pide ("search:titi").
+/// Un motor con datos fijos que anota lo que se le pide ("search:titi"). Las canciones
+/// de `unplayable` YouTube no las da; las de `networkError` fallan por la red.
 class FakeEngine implements MusicEngine {
-  FakeEngine({this.songs = const []});
+  FakeEngine({this.songs = const [], this.unplayable = const {}, this.networkError = const {}});
 
   final List<TrackDto> songs;
+  final Set<String> unplayable;
+  final Set<String> networkError;
   final calls = <String>[];
 
   @override
@@ -76,7 +79,13 @@ class FakeEngine implements MusicEngine {
   @override
   Future<PreparedDto> prepareAudio(String videoId, {List<String> keep = const []}) async {
     calls.add('prepareAudio:$videoId');
-    return const PreparedUnplayable('fake');
+    if (networkError.contains(videoId)) {
+      throw const EngineException('error sending request');
+    }
+    if (unplayable.contains(videoId)) {
+      return const PreparedUnplayable('LOGIN_REQUIRED');
+    }
+    return PreparedFile(path: '/cache/$videoId.m4a', durationMs: 180000);
   }
 
   @override

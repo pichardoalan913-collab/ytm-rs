@@ -1,18 +1,19 @@
 import 'dart:async';
 
+import 'package:audio_service/audio_service.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:just_audio/just_audio.dart';
 
 import '../engine/dto.dart';
 import '../engine/music_engine.dart';
+import '../player/player_service.dart';
 import 'strings.dart';
 
-/// Buscar canciones y reproducir una: la canción se baja entera a la caché y suena desde
-/// el archivo, como en ytm-rs en la PC.
+/// Buscar canciones y tocar una con su radio.
 class SearchPage extends StatefulWidget {
-  const SearchPage({super.key, required this.engine});
+  const SearchPage({super.key, required this.engine, required this.player});
 
   final MusicEngine engine;
+  final PlayerService player;
 
   @override
   State<SearchPage> createState() => _SearchPageState();
@@ -23,17 +24,26 @@ class _SearchPageState extends State<SearchPage> {
   String? _error;
   bool _searching = false;
 
-  /// La que se está bajando, y la que suena.
+  /// La que se está bajando para empezar a sonar.
   String? _preparing;
-  String? _playing;
 
-  /// Se crea con la primera canción: las pruebas de la pantalla no lo necesitan.
-  AudioPlayer? _player;
+  @override
+  void initState() {
+    super.initState();
+    widget.player.notice.addListener(_onNotice);
+  }
 
   @override
   void dispose() {
-    _player?.dispose();
+    widget.player.notice.removeListener(_onNotice);
     super.dispose();
+  }
+
+  void _onNotice() {
+    final text = widget.player.notice.value;
+    if (text != null && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+    }
   }
 
   Future<void> _search(String query) async {
@@ -65,36 +75,12 @@ class _SearchPageState extends State<SearchPage> {
   Future<void> _play(TrackDto t) async {
     setState(() => _preparing = t.videoId);
     try {
-      final prepared = await widget.engine.prepareAudio(t.videoId, keep: [if (_playing != null) _playing!]);
-      if (!mounted) {
-        return;
-      }
-      switch (prepared) {
-        case PreparedFile(:final path):
-          final player = _player ??= AudioPlayer();
-          await player.setFilePath(path);
-          unawaited(player.play());
-          if (mounted) {
-            setState(() => _playing = t.videoId);
-          }
-        case PreparedUnplayable(:final reason):
-          debugPrint('unplayable ${t.videoId}: $reason');
-          _say(S.noDisponible);
-      }
-    } on Exception catch (e) {
-      debugPrint('prepare failed: $e');
-      if (mounted) {
-        _say(S.errorRed);
-      }
+      await widget.player.playTrack(t);
     } finally {
       if (mounted) {
         setState(() => _preparing = null);
       }
     }
-  }
-
-  void _say(String text) {
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
   }
 
   @override
@@ -122,26 +108,29 @@ class _SearchPageState extends State<SearchPage> {
               child: Text(_error!),
             ),
           Expanded(
-            child: ListView.builder(
-              itemCount: _songs.length,
-              itemBuilder: (context, i) {
-                final t = _songs[i];
-                final thumb = t.thumbUrl;
-                return ListTile(
-                  leading: thumb == null
-                      ? const Icon(Icons.music_note)
-                      : Image.network(thumb, width: 48, height: 48, fit: BoxFit.cover),
-                  title: Text(t.title),
-                  subtitle: Text(t.artists),
-                  trailing: _preparing == t.videoId
-                      ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
-                      : _playing == t.videoId
-                          ? const Icon(Icons.volume_up)
-                          : null,
-                  enabled: t.playable && _preparing == null,
-                  onTap: () => _play(t),
-                );
-              },
+            child: StreamBuilder<MediaItem?>(
+              stream: widget.player.mediaItem,
+              builder: (context, now) => ListView.builder(
+                itemCount: _songs.length,
+                itemBuilder: (context, i) {
+                  final t = _songs[i];
+                  final thumb = t.thumbUrl;
+                  return ListTile(
+                    leading: thumb == null
+                        ? const Icon(Icons.music_note)
+                        : Image.network(thumb, width: 48, height: 48, fit: BoxFit.cover),
+                    title: Text(t.title),
+                    subtitle: Text(t.artists),
+                    trailing: _preparing == t.videoId
+                        ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
+                        : now.data?.id == t.videoId
+                            ? const Icon(Icons.volume_up)
+                            : null,
+                    enabled: t.playable && _preparing == null,
+                    onTap: () => _play(t),
+                  );
+                },
+              ),
             ),
           ),
         ],
