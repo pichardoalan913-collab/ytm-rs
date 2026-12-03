@@ -1,0 +1,41 @@
+name: mobile-core
+
+# El motor de ytm-rs como biblioteca para la app de iPhone (mobile/core): clippy y las
+# pruebas, incluidas las que traen los archivos del motor que se incluyen.
+on:
+  push:
+    branches: [mobile]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mobile-core-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  core:
+    name: Clippy y pruebas
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mobile/core
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: mobile/core
+
+      - name: Clippy
+        run: cargo clippy --all-targets -- -D warnings
+
+      # También si clippy falló, para ver las dos cosas en un run.
+      - name: Pruebas
+        if: ${{ !cancelled() }}
+        run: cargo test

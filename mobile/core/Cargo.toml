@@ -1,0 +1,36 @@
+[package]
+name = "ytm_mobile_core"
+version = "0.1.0"
+edition = "2024"
+license = "GPL-3.0-only"
+description = "El motor de ytm-rs como biblioteca para la app de iPhone"
+publish = false
+
+# Su propia raíz: no forma parte del Cargo.toml de ytm-rs, que no se toca.
+[workspace]
+
+[lib]
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+# Solo lo que piden los archivos del motor que se incluyen (ver src/lib.rs), con la
+# versión del Cargo.toml raíz de ytm-rs.
+[dependencies]
+anyhow = "1.0.104"
+base64 = "0.22.1"
+bytes = "1.12.1"
+# model.rs usa egui::Rect para recortar portadas.
+egui = { version = "0.37.0", default-features = false }
+localzone = "0.3.1"
+log = "0.4.34"
+mpeg2ts-reader = "0.18.2"
+reqwest = { version = "0.12", default-features = false, features = ["default-tls", "gzip", "json"] }
+roxmltree = "0.21.1"
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.151"
+sha1 = "0.10.7"
+tokio = { version = "1.53.2", features = ["rt-multi-thread", "macros", "sync", "time", "net", "io-util"] }
+unicode-normalization = "0.1.26"
+uuid = { version = "1.27", features = ["v4"] }
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
