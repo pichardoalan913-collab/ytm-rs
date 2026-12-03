@@ -67,6 +67,10 @@ void main() {
     await t.tap(find.text('Un Verano Sin Ti'));
     await t.pumpAndSettle();
     expect(e.calls, contains('album:MPREx'));
+    // En la pantalla de 800×600 de las pruebas, la segunda canción queda debajo de la
+    // portada y los botones.
+    await t.ensureVisible(find.text('Tití Me Preguntó', skipOffstage: false));
+    await t.pumpAndSettle();
     await t.tap(find.text('Tití Me Preguntó'));
     await t.pumpAndSettle();
     expect(player.played?.$1, ['a', 'b']);
