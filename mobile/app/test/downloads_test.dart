@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -41,6 +42,22 @@ void main() {
     expect(e.calls.where((x) => x.startsWith('downloadTrack:')).toSet().length, 3);
     expect(m2.progressOf(album3), (3, 3));
     expect(m2.isListRequested('MPREx'), isTrue);
+  });
+
+  test('la cola guardada queda al día aunque terminen varias a la vez', () async {
+    final dir = Directory.systemTemp.createTempSync('ytm_downloads');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final e = FakeEngine();
+    final m = DownloadManager(e, dir);
+    await m.downloadCollection(album3, album: true);
+    await m.idle;
+    // Lo último que se guardó: nada pendiente y el álbum pedido.
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    final saved = jsonDecode(File('${dir.path}${Platform.pathSeparator}download_queue.json').readAsStringSync())
+        as Map<String, Object?>;
+    expect(saved['jobs'], isEmpty);
+    expect(saved['lists'], ['MPREx']);
+    expect(dir.listSync().where((f) => f.path.endsWith('.tmp')), isEmpty);
   });
 
   test('error de red deja pendiente y no repite en bucle', () async {

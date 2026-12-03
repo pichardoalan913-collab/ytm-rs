@@ -65,6 +65,10 @@ class DownloadManager extends ChangeNotifier {
   Timer? _retry;
   Completer<void>? _idle;
 
+  /// El último guardado de la cola: cada uno espera al anterior, para que dos no
+  /// escriban el mismo `.tmp` a la vez.
+  Future<void> _saving = Future.value();
+
   /// [S.sinEspacio] cuando se detuvo por falta de espacio.
   ValueListenable<String?> get notice => _notice;
 
@@ -267,7 +271,14 @@ class DownloadManager extends ChangeNotifier {
     }
   }
 
-  Future<void> _save() async {
+  Future<void> _save() {
+    final next = _saving.then((_) => _write());
+    _saving = next;
+    return next;
+  }
+
+  /// Escribe la cola tal como está en este momento. Nunca falla: si no se puede, lo anota.
+  Future<void> _write() async {
     final f = _file;
     if (f == null) {
       return;
@@ -280,7 +291,7 @@ class DownloadManager extends ChangeNotifier {
       final tmp = File('${f.path}.tmp');
       await tmp.writeAsString(body, flush: true);
       await tmp.rename(f.path);
-    } on FileSystemException catch (e) {
+    } on Exception catch (e) {
       debugPrint('download queue not saved: $e');
     }
   }
