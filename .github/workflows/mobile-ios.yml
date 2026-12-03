@@ -1,0 +1,81 @@
+name: mobile-ios
+
+# El .ipa sin firmar para instalar en el iPhone con AltStore, que lo firma con el Apple
+# ID de Alan. Sube el artefacto ytm-rs-ios con ytm-rs-ios-unsigned.ipa.
+on:
+  push:
+    branches: [mobile]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mobile-ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ios:
+    name: .ipa sin firmar
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-ios
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: mobile/core
+
+      # La misma versión mínima de iOS que la app, para que el enlazador no avise.
+      - name: Motor (libytm_mobile_core.a)
+        working-directory: mobile/core
+        env:
+          IPHONEOS_DEPLOYMENT_TARGET: '13.0'
+        run: cargo build --release --target aarch64-apple-ios
+
+      # La del primer run en verde; se sube a mano, probando antes.
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.50.1
+          cache: true
+
+      # La carpeta ios/ no se sube: se genera con la Flutter de este job y se le pone el
+      # nombre, el identificador, el audio en segundo plano y el ícono de ytm-rs. El motor
+      # va al plugin rust_builder.
+      - name: Carpeta ios/ y el motor
+        working-directory: mobile/app
+        run: |
+          scaffold="$RUNNER_TEMP/ytm_mobile"
+          flutter create --no-pub --org io.github.ytmrs --project-name ytm_mobile --platforms ios "$scaffold"
+          cp -R "$scaffold/ios" .
+          cp ../core/target/aarch64-apple-ios/release/libytm_mobile_core.a rust_builder/ios/
+          plist=ios/Runner/Info.plist
+          /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName ytm-rs" "$plist" || /usr/libexec/PlistBuddy -c "Add :CFBundleDisplayName string ytm-rs" "$plist"
+          /usr/libexec/PlistBuddy -c "Add :UIBackgroundModes array" -c "Add :UIBackgroundModes:0 string audio" "$plist"
+          sed -i '' 's/PRODUCT_BUNDLE_IDENTIFIER = io\.github\.ytmrs\.ytmMobile;/PRODUCT_BUNDLE_IDENTIFIER = io.github.ytmrs.mobile;/' ios/Runner.xcodeproj/project.pbxproj
+          test "$(grep -c 'PRODUCT_BUNDLE_IDENTIFIER = io.github.ytmrs.mobile;' ios/Runner.xcodeproj/project.pbxproj)" -eq 3
+          flutter pub get
+          dart run flutter_launcher_icons
+
+      - name: Compilar
+        working-directory: mobile/app
+        run: flutter build ios --release --no-codesign
+
+      - name: Empaquetar el .ipa
+        working-directory: mobile/app
+        run: |
+          mkdir Payload
+          cp -R build/ios/iphoneos/Runner.app Payload/
+          zip -qr ytm-rs-ios-unsigned.ipa Payload
+          unzip -l ytm-rs-ios-unsigned.ipa | grep -E 'Runner.app/Runner$|ytm_mobile_core.framework/ytm_mobile_core$'
+          /usr/libexec/PlistBuddy -c "Print :UIBackgroundModes" Payload/Runner.app/Info.plist
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ytm-rs-ios
+          path: mobile/app/ytm-rs-ios-unsigned.ipa
+          if-no-files-found: error
