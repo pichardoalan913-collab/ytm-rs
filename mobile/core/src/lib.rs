@@ -48,6 +48,7 @@ pub mod audio_file;
 pub mod browse;
 pub mod dto;
 pub mod engine;
+pub mod ffi;
 pub mod lyrics_api;
 pub mod session;
 

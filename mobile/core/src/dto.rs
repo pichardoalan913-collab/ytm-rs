@@ -1,11 +1,13 @@
-//! Lo que la app recibe del motor: datos planos, sin los tipos de `model.rs`, para que
-//! flutter_rust_bridge los pase a Dart tal cual.
+//! Lo que la app recibe del motor: datos planos, sin los tipos de `model.rs`, que
+//! [`crate::ffi`] pasa a Dart en JSON.
+
+use serde::{Deserialize, Serialize};
 
 use crate::backend::{ArtistPage, Collection, Library};
 use crate::backend::ArtistReleaseLoad;
 use crate::model::{Card, Shelf, ShelfKind, Target, Thumb, Track};
 
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct TrackDto {
     pub video_id: String,
     pub title: String,
@@ -20,7 +22,8 @@ pub struct TrackDto {
     pub playable: bool,
 }
 
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Serialize)]
+#[serde(tag = "kind", rename_all = "snake_case")]
 pub enum TargetDto {
     Song { video_id: String },
     Album { id: String },
@@ -29,7 +32,7 @@ pub enum TargetDto {
     Other,
 }
 
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct CardDto {
     pub title: String,
     pub subtitle: String,
@@ -37,14 +40,14 @@ pub struct CardDto {
     pub target: TargetDto,
 }
 
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct ShelfDto {
     pub title: String,
     pub tracks: Vec<TrackDto>,
     pub cards: Vec<CardDto>,
 }
 
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct SearchDto {
     pub songs: Vec<TrackDto>,
     pub albums: Vec<CardDto>,
@@ -52,7 +55,7 @@ pub struct SearchDto {
     pub playlists: Vec<CardDto>,
 }
 
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct CollectionDto {
     pub id: String,
     pub title: String,
@@ -62,7 +65,7 @@ pub struct CollectionDto {
     pub mix: Option<String>,
 }
 
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct ArtistDto {
     pub id: String,
     pub name: String,
@@ -73,14 +76,14 @@ pub struct ArtistDto {
     pub mix: Option<String>,
 }
 
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct LibraryDto {
     pub playlists: Vec<CardDto>,
     pub albums: Vec<CardDto>,
     pub artists: Vec<CardDto>,
 }
 
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct AccountDto {
     pub name: String,
     pub photo_url: Option<String>,

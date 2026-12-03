@@ -1,0 +1,14 @@
+# Lo que Flutter genera en cada máquina o job.
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+build/
+
+# Las carpetas de plataforma se generan en cada job con `flutter create` (ver
+# .github/workflows/mobile-windows.yml y mobile-ios.yml).
+/ios/
+/windows/
+
+# El motor ya compilado, que el job deja para el plugin.
+/rust_builder/ios/*.a
+/rust_builder/windows/*.dll

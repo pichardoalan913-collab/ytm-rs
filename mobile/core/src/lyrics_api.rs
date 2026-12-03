@@ -4,13 +4,15 @@
 
 use std::collections::HashMap;
 
+use serde::Serialize;
+
 use crate::dto::TrackDto;
 use crate::engine::engine;
 use crate::lyrics::{self, LyricsSet, Provider, SyncKind};
 use crate::model::{Link, Track};
 use crate::ytm;
 
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct LyricLineDto {
     pub start_ms: i32,
     pub end_ms: i32,
@@ -18,7 +20,7 @@ pub struct LyricLineDto {
     pub text: String,
 }
 
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct LyricsDto {
     /// Con tiempos: la app resalta la línea que suena.
     pub synced: bool,

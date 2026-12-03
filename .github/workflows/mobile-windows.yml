@@ -1,0 +1,58 @@
+name: mobile-windows
+
+# La app de iPhone compilada para Windows, para probar el motor y la app en la PC antes
+# de pasarla al iPhone. Sube el artefacto ytm-rs-windows (la carpeta con ytm_mobile.exe).
+on:
+  push:
+    branches: [mobile]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mobile-windows-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows:
+    name: Versión de Windows
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: mobile/core
+
+      - name: Motor (ytm_mobile_core.dll)
+        working-directory: mobile/core
+        run: cargo build --release
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      # La carpeta windows/ no se sube: se genera con la Flutter de este job. El motor
+      # va al plugin rust_builder, que Flutter copia junto al .exe.
+      - name: Carpeta windows/ y el motor
+        working-directory: mobile/app
+        shell: pwsh
+        run: |
+          $scaffold = Join-Path $env:RUNNER_TEMP 'ytm_mobile'
+          flutter create --no-pub --org io.github.ytmrs --project-name ytm_mobile --platforms windows $scaffold
+          Copy-Item -Recurse (Join-Path $scaffold 'windows') .
+          Copy-Item ../core/target/release/ytm_mobile_core.dll rust_builder/windows/
+
+      - name: Compilar
+        working-directory: mobile/app
+        run: flutter build windows --release
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ytm-rs-windows
+          path: mobile/app/build/windows/x64/runner/Release/
+          if-no-files-found: error

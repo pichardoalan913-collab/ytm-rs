@@ -60,12 +60,12 @@ pub fn take_changes() -> Vec<(String, Option<Vec<u8>>)> {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
 
     /// El almacén es global: estas pruebas no corren a la vez, y de los cambios solo miran
-    /// sus claves (las de `webmusic.rs` también guardan aquí).
-    fn serial() -> MutexGuard<'static, ()> {
+    /// sus claves (las de `webmusic.rs` también guardan aquí). `ffi::tests` también lo usa.
+    pub(crate) fn serial() -> MutexGuard<'static, ()> {
         static LOCK: Mutex<()> = Mutex::new(());
         LOCK.lock().unwrap_or_else(|e| e.into_inner())
     }
