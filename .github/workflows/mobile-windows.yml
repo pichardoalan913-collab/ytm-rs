@@ -49,8 +49,13 @@ jobs:
           Copy-Item -Recurse (Join-Path $scaffold 'windows') .
           Copy-Item ../core/target/release/ytm_mobile_core.dll rust_builder/windows/
 
+      # flutter_inappwebview_windows (el inicio de sesión) todavía usa
+      # <experimental/coroutine>, que el MSVC de windows-latest rechaza salvo con esta
+      # definición. CMake toma CXXFLAGS al configurar, para todos los proyectos.
       - name: Compilar
         working-directory: mobile/app
+        env:
+          CXXFLAGS: /D_SILENCE_EXPERIMENTAL_COROUTINE_DEPRECATION_WARNINGS
         run: flutter build windows --release
 
       - name: El motor está junto al .exe
