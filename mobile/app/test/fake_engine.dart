@@ -5,14 +5,26 @@ TrackDto track(String id, String title, {String artist = 'Bad Bunny'}) =>
     TrackDto(videoId: id, title: title, artists: artist, artistNames: [artist]);
 
 /// Un motor con datos fijos que anota lo que se le pide ("search:titi"). Las canciones
-/// de `unplayable` YouTube no las da; las de `networkError` fallan por la red.
+/// de `unplayable` YouTube no las da; las de `networkError` fallan por la red. Con
+/// `homeFailsOnce`, Inicio falla la primera vez, como sin conexión.
 class FakeEngine implements MusicEngine {
-  FakeEngine({this.songs = const [], this.unplayable = const {}, this.networkError = const {}});
+  FakeEngine({
+    this.songs = const [],
+    this.shelves = const [],
+    this.unplayable = const {},
+    this.networkError = const {},
+    this.signedIn = false,
+    this.homeFailsOnce = false,
+  });
 
   final List<TrackDto> songs;
+  final List<ShelfDto> shelves;
   final Set<String> unplayable;
   final Set<String> networkError;
+  final bool signedIn;
+  final bool homeFailsOnce;
   final calls = <String>[];
+  bool _homeFailed = false;
 
   @override
   Future<void> initEngine({
@@ -34,7 +46,11 @@ class FakeEngine implements MusicEngine {
   @override
   Future<List<ShelfDto>> home() async {
     calls.add('home');
-    return const [];
+    if (homeFailsOnce && !_homeFailed) {
+      _homeFailed = true;
+      throw const EngineException('error sending request');
+    }
+    return shelves;
   }
 
   @override
@@ -103,7 +119,7 @@ class FakeEngine implements MusicEngine {
   @override
   Future<AccountDto?> account() async {
     calls.add('account');
-    return null;
+    return signedIn ? const AccountDto(name: 'Cuenta de prueba') : null;
   }
 
   @override

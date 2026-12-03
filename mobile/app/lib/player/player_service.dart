@@ -43,12 +43,18 @@ class PlayerService extends BaseAudioHandler with QueueHandler, SeekHandler {
   int _generation = 0;
   bool _resumeAfterInterruption = false;
 
+  /// Bajando la canción para que suene.
+  bool _busy = false;
+
   /// Un aviso para mostrar: [S.noDisponible] cuando se saltó una canción, [S.errorRed]
   /// cuando no se pudo bajar.
   ValueListenable<String?> get notice => _notice;
 
   /// La cola que usa, para las pantallas y las pruebas.
   QueueModel get queueModel => _queue;
+
+  /// Por dónde va la canción, para la barra de progreso y las letras.
+  Stream<Duration> get positionStream => _player.positionStream;
 
   /// Toca `list` desde `start`. Una sola canción arma su radio, como YouTube Music.
   Future<void> playTracks(List<TrackDto> list, int start) async {
@@ -91,6 +97,7 @@ class PlayerService extends BaseAudioHandler with QueueHandler, SeekHandler {
   @override
   Future<void> stop() async {
     _generation++;
+    _busy = false;
     await _player.stop();
     _loaded = null;
     _publishState();
@@ -157,10 +164,25 @@ class PlayerService extends BaseAudioHandler with QueueHandler, SeekHandler {
     await _playCurrent();
   }
 
-  /// Toca la actual de la cola. Si YouTube no la da, avisa, la quita y sigue con la
-  /// próxima; un error de red también pasa a la próxima, para no quedarse colgado.
+  /// Toca la actual de la cola. Mientras la baja, el estado dice "cargando".
   Future<void> _playCurrent() async {
     final generation = ++_generation;
+    _busy = true;
+    _publishState();
+    try {
+      await _resolveAndPlay(generation);
+    } finally {
+      // Si ya se pidió otra, la que sigue bajando es esa.
+      if (generation == _generation) {
+        _busy = false;
+        _publishState();
+      }
+    }
+  }
+
+  /// Si YouTube no da la canción, avisa, la quita y sigue con la próxima; un error de
+  /// red también pasa a la próxima, para no quedarse colgado.
+  Future<void> _resolveAndPlay(int generation) async {
     var tries = _queue.items.length;
     while (tries-- > 0) {
       final t = _queue.current;
@@ -272,7 +294,11 @@ class PlayerService extends BaseAudioHandler with QueueHandler, SeekHandler {
         ],
         systemActions: const {MediaAction.seek, MediaAction.seekForward, MediaAction.seekBackward},
         androidCompactActionIndices: const [0, 1, 2],
-        processingState: _loaded == null ? AudioProcessingState.idle : AudioProcessingState.ready,
+        processingState: _busy
+            ? AudioProcessingState.loading
+            : _loaded == null
+                ? AudioProcessingState.idle
+                : AudioProcessingState.ready,
         playing: playing,
         updatePosition: _player.position,
         shuffleMode: _queue.shuffle ? AudioServiceShuffleMode.all : AudioServiceShuffleMode.none,

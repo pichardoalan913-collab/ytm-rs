@@ -8,10 +8,17 @@ import 'package:ytm_mobile/ui/strings.dart';
 import 'fake_engine.dart';
 import 'fake_playback.dart';
 
+/// Va a la pestaña Buscar.
+Future<void> openSearch(WidgetTester t) async {
+  await t.tap(find.text(S.buscar));
+  await t.pumpAndSettle();
+}
+
 void main() {
   testWidgets('buscar muestra canciones', (t) async {
     final e = FakeEngine(songs: [track('a', 'Tití Me Preguntó')]);
     await t.pumpWidget(appWith(e, fakePlayer(e)));
+    await openSearch(t);
     await t.enterText(find.byType(TextField), 'titi');
     await t.testTextInput.receiveAction(TextInputAction.search);
     await t.pumpAndSettle();
@@ -22,6 +29,7 @@ void main() {
   testWidgets('una canción que YouTube no da lo dice', (t) async {
     final e = FakeEngine(songs: [track('b', 'Para niños')], unplayable: {'b'});
     await t.pumpWidget(appWith(e, fakePlayer(e)));
+    await openSearch(t);
     await t.enterText(find.byType(TextField), 'niños');
     await t.testTextInput.receiveAction(TextInputAction.search);
     await t.pumpAndSettle();
@@ -34,6 +42,7 @@ void main() {
   testWidgets('un error al buscar muestra que no hay conexión', (t) async {
     final e = _FailingEngine();
     await t.pumpWidget(appWith(e, fakePlayer(e)));
+    await openSearch(t);
     await t.enterText(find.byType(TextField), 'x');
     await t.testTextInput.receiveAction(TextInputAction.search);
     await t.pumpAndSettle();

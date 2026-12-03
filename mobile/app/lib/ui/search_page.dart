@@ -1,84 +1,51 @@
 import 'dart:async';
 
-import 'package:audio_service/audio_service.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../engine/dto.dart';
-import '../engine/music_engine.dart';
-import '../player/player_service.dart';
+import 'app_scope.dart';
 import 'strings.dart';
+import 'widgets/card_tile.dart';
+import 'widgets/track_tile.dart';
 
-/// Buscar canciones y tocar una con su radio.
+/// Buscar canciones, álbumes, artistas y playlists. Una canción suena con su radio.
 class SearchPage extends StatefulWidget {
-  const SearchPage({super.key, required this.engine, required this.player});
-
-  final MusicEngine engine;
-  final PlayerService player;
+  const SearchPage({super.key});
 
   @override
   State<SearchPage> createState() => _SearchPageState();
 }
 
 class _SearchPageState extends State<SearchPage> {
-  List<TrackDto> _songs = const [];
-  String? _error;
+  SearchDto? _found;
+  String _query = '';
   bool _searching = false;
-
-  /// La que se está bajando para empezar a sonar.
-  String? _preparing;
-
-  @override
-  void initState() {
-    super.initState();
-    widget.player.notice.addListener(_onNotice);
-  }
-
-  @override
-  void dispose() {
-    widget.player.notice.removeListener(_onNotice);
-    super.dispose();
-  }
-
-  void _onNotice() {
-    final text = widget.player.notice.value;
-    if (text != null && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
-    }
-  }
+  bool _failed = false;
 
   Future<void> _search(String query) async {
     final q = query.trim();
     if (q.isEmpty) {
       return;
     }
+    final engine = AppScope.of(context).engine;
     setState(() {
+      _query = q;
       _searching = true;
-      _error = null;
+      _failed = false;
     });
     try {
-      final found = await widget.engine.search(q);
-      if (mounted) {
-        setState(() => _songs = found.songs);
+      final found = await engine.search(q);
+      if (mounted && q == _query) {
+        setState(() => _found = found);
       }
     } on Exception catch (e) {
       debugPrint('search failed: $e');
-      if (mounted) {
-        setState(() => _error = S.errorRed);
+      if (mounted && q == _query) {
+        setState(() => _failed = true);
       }
     } finally {
-      if (mounted) {
+      if (mounted && q == _query) {
         setState(() => _searching = false);
-      }
-    }
-  }
-
-  Future<void> _play(TrackDto t) async {
-    setState(() => _preparing = t.videoId);
-    try {
-      await widget.player.playTrack(t);
-    } finally {
-      if (mounted) {
-        setState(() => _preparing = null);
       }
     }
   }
@@ -86,55 +53,66 @@ class _SearchPageState extends State<SearchPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text(S.appName)),
+      appBar: AppBar(
+        title: TextField(
+          decoration: const InputDecoration(
+            hintText: S.buscarHint,
+            prefixIcon: Icon(Icons.search),
+            border: InputBorder.none,
+          ),
+          textInputAction: TextInputAction.search,
+          onSubmitted: _search,
+        ),
+      ),
       body: Column(
         children: [
-          Padding(
-            padding: const EdgeInsets.all(12),
-            child: TextField(
-              decoration: const InputDecoration(
-                hintText: S.buscarHint,
-                prefixIcon: Icon(Icons.search),
-                border: OutlineInputBorder(),
-              ),
-              textInputAction: TextInputAction.search,
-              onSubmitted: _search,
-            ),
-          ),
           if (_searching) const LinearProgressIndicator(),
-          if (_error != null)
-            Padding(
-              padding: const EdgeInsets.all(12),
-              child: Text(_error!),
-            ),
-          Expanded(
-            child: StreamBuilder<MediaItem?>(
-              stream: widget.player.mediaItem,
-              builder: (context, now) => ListView.builder(
-                itemCount: _songs.length,
-                itemBuilder: (context, i) {
-                  final t = _songs[i];
-                  final thumb = t.thumbUrl;
-                  return ListTile(
-                    leading: thumb == null
-                        ? const Icon(Icons.music_note)
-                        : Image.network(thumb, width: 48, height: 48, fit: BoxFit.cover),
-                    title: Text(t.title),
-                    subtitle: Text(t.artists),
-                    trailing: _preparing == t.videoId
-                        ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
-                        : now.data?.id == t.videoId
-                            ? const Icon(Icons.volume_up)
-                            : null,
-                    enabled: t.playable && _preparing == null,
-                    onTap: () => _play(t),
-                  );
-                },
-              ),
-            ),
-          ),
+          Expanded(child: _results()),
         ],
       ),
+    );
+  }
+
+  Widget _results() {
+    if (_failed) {
+      return Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text(S.errorRed),
+            const SizedBox(height: 12),
+            FilledButton(onPressed: () => _search(_query), child: const Text(S.reintentar)),
+          ],
+        ),
+      );
+    }
+    final found = _found;
+    if (found == null) {
+      return const SizedBox.shrink();
+    }
+    if (found.songs.isEmpty && found.albums.isEmpty && found.artists.isEmpty && found.playlists.isEmpty) {
+      return const Center(child: Text(S.sinResultados));
+    }
+    final player = AppScope.of(context).player;
+    return ListView(
+      children: [
+        if (found.songs.isNotEmpty) ...[
+          const SectionTitle(S.canciones),
+          for (final t in found.songs) TrackTile(track: t, onTap: () => unawaited(player.playTrack(t))),
+        ],
+        if (found.artists.isNotEmpty) ...[
+          const SectionTitle(S.artistas),
+          for (final c in found.artists) CardListTile(c),
+        ],
+        if (found.albums.isNotEmpty) ...[
+          const SectionTitle(S.albumes),
+          for (final c in found.albums) CardListTile(c),
+        ],
+        if (found.playlists.isNotEmpty) ...[
+          const SectionTitle(S.playlists),
+          for (final c in found.playlists) CardListTile(c),
+        ],
+      ],
     );
   }
 }

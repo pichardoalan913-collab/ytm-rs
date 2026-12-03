@@ -8,6 +8,7 @@ abstract interface class Playback {
   bool get playing;
   Duration get position;
   Stream<bool> get playingStream;
+  Stream<Duration> get positionStream;
 
   /// Avisa cuando la canción termina sola.
   Stream<void> get completedStream;
@@ -36,6 +37,9 @@ class JustAudioPlayback implements Playback {
 
   @override
   Stream<bool> get playingStream => _player.playingStream;
+
+  @override
+  Stream<Duration> get positionStream => _player.positionStream;
 
   @override
   Stream<void> get completedStream => _player.processingStateStream.where((s) => s == ProcessingState.completed);

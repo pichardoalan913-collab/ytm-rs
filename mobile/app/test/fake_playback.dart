@@ -9,6 +9,7 @@ import 'package:ytm_mobile/player/queue_model.dart';
 class FakePlayback implements Playback {
   final _playing = StreamController<bool>.broadcast();
   final _completed = StreamController<void>.broadcast();
+  final _positions = StreamController<Duration>.broadcast();
   bool _isPlaying = false;
   Duration _position = Duration.zero;
   String? file;
@@ -21,6 +22,9 @@ class FakePlayback implements Playback {
 
   @override
   Stream<bool> get playingStream => _playing.stream;
+
+  @override
+  Stream<Duration> get positionStream => _positions.stream;
 
   @override
   Stream<void> get completedStream => _completed.stream;
@@ -41,6 +45,7 @@ class FakePlayback implements Playback {
   @override
   Future<void> seek(Duration position) async {
     _position = position;
+    _positions.add(position);
   }
 
   @override
@@ -53,6 +58,7 @@ class FakePlayback implements Playback {
   Future<void> dispose() async {
     await _playing.close();
     await _completed.close();
+    await _positions.close();
   }
 
   /// La canción terminó sola.
