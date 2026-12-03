@@ -192,7 +192,8 @@ class _ProgressState extends State<_Progress> {
     return StreamBuilder<Duration>(
       stream: widget.player.positionStream,
       builder: (context, snap) {
-        final at = (_drag ?? (snap.data ?? Duration.zero).inMilliseconds.toDouble()).clamp(0.0, max(total, 0.0));
+        final top = max(total, 0.0);
+        final at = (_drag ?? (snap.data ?? Duration.zero).inMilliseconds.toDouble()).clamp(0.0, top);
         return Column(
           children: [
             Slider(

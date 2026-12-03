@@ -20,9 +20,8 @@ class PlayerService extends BaseAudioHandler with QueueHandler, SeekHandler {
     Playback? player,
     Stream<AudioInterruptionEvent>? interruptions,
     Stream<void>? becomingNoisy,
-    bool Function(String videoId)? isDownloaded,
-  })  : _player = player ?? JustAudioPlayback(),
-        _isDownloaded = isDownloaded {
+    this._isDownloaded,
+  }) : _player = player ?? JustAudioPlayback() {
     _subs = [
       _player.playingStream.listen((_) => _publishState()),
       _player.completedStream.listen((_) => unawaited(_advance(user: false))),
