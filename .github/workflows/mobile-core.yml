@@ -72,9 +72,11 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
+      # La del primer run en verde; se sube a mano, probando antes.
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
+          flutter-version: 3.50.1
           cache: true
 
       - run: flutter --version

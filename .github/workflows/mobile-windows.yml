@@ -31,9 +31,11 @@ jobs:
         working-directory: mobile/core
         run: cargo build --release
 
+      # La del primer run en verde; se sube a mano, probando antes.
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
+          flutter-version: 3.50.1
           cache: true
 
       # La carpeta windows/ no se sube: se genera con la Flutter de este job. El motor
@@ -50,6 +52,13 @@ jobs:
       - name: Compilar
         working-directory: mobile/app
         run: flutter build windows --release
+
+      - name: El motor está junto al .exe
+        working-directory: mobile/app/build/windows/x64/runner/Release
+        shell: pwsh
+        run: |
+          if (-not (Test-Path ytm_mobile_core.dll)) { throw 'falta ytm_mobile_core.dll' }
+          Get-ChildItem -Name
 
       - uses: actions/upload-artifact@v4
         with:

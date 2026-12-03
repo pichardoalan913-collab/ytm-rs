@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'engine/music_engine.dart';
 import 'ui/search_page.dart';
