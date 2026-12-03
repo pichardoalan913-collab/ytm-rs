@@ -141,7 +141,7 @@ class MiniPlayer extends StatelessWidget {
                 children: [
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 8),
-                    child: Thumb(url: m.artUri?.toString(), size: 48),
+                    child: ArtThumb(url: m.artUri?.toString(), size: 48),
                   ),
                   Expanded(
                     child: Text(

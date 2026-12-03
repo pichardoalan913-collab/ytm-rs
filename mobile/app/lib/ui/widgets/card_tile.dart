@@ -61,7 +61,7 @@ class CardTile extends StatelessWidget {
             crossAxisAlignment: circle ? CrossAxisAlignment.center : CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
-              Thumb(url: thumbUrl, size: width - 8, circle: circle),
+              ArtThumb(url: thumbUrl, size: width - 8, circle: circle),
               const SizedBox(height: 6),
               Text(title, maxLines: 2, overflow: TextOverflow.ellipsis, style: text.bodyMedium),
               if (subtitle.isNotEmpty)
@@ -114,7 +114,7 @@ class CardListTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListTile(
-      leading: Thumb(url: card.thumbUrl, size: 48, circle: card.target is ArtistTarget),
+      leading: ArtThumb(url: card.thumbUrl, size: 48, circle: card.target is ArtistTarget),
       title: Text(card.title, maxLines: 1, overflow: TextOverflow.ellipsis),
       subtitle: card.subtitle.isEmpty ? null : Text(card.subtitle, maxLines: 1, overflow: TextOverflow.ellipsis),
       enabled: card.target is! OtherTarget,

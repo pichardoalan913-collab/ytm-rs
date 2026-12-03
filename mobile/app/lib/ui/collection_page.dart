@@ -54,7 +54,7 @@ class _Collection extends StatelessWidget {
           padding: const EdgeInsets.all(16),
           child: Column(
             children: [
-              Thumb(url: c.thumbUrl, size: 200),
+              ArtThumb(url: c.thumbUrl, size: 200),
               const SizedBox(height: 12),
               Text(c.title, style: text.headlineSmall, textAlign: TextAlign.center),
               if (c.subtitle.isNotEmpty) Text(c.subtitle, style: text.bodyMedium, textAlign: TextAlign.center),

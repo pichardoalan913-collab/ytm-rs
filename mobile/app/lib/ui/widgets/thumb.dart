@@ -4,8 +4,8 @@ import 'package:material_ui/material_ui.dart';
 
 /// Una portada cuadrada (o redonda, para artistas). Sin imagen o si no carga, una nota.
 /// Las de lo descargado vienen como `file://` y se leen del teléfono, sin red.
-class Thumb extends StatelessWidget {
-  const Thumb({super.key, this.url, required this.size, this.circle = false});
+class ArtThumb extends StatelessWidget {
+  const ArtThumb({super.key, this.url, required this.size, this.circle = false});
 
   final String? url;
   final double size;

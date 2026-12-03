@@ -103,7 +103,7 @@ class _Downloads extends StatelessWidget {
         for (final card in d.lists)
           if (card.target case AlbumTarget(:final id) || PlaylistTarget(:final id))
             ListTile(
-              leading: Thumb(url: card.thumbUrl, size: 48),
+              leading: ArtThumb(url: card.thumbUrl, size: 48),
               title: Text(card.title, maxLines: 1, overflow: TextOverflow.ellipsis),
               subtitle: card.subtitle.isEmpty ? null : Text(card.subtitle, maxLines: 1, overflow: TextOverflow.ellipsis),
               onTap: () => nav.push(

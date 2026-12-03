@@ -81,7 +81,7 @@ class _NowPlayingPageState extends State<NowPlayingPage> {
                         ? _lyricsPane(player, track)
                         : LayoutBuilder(
                             builder: (context, box) => Center(
-                              child: Thumb(url: m.artUri?.toString(), size: min(box.maxWidth, box.maxHeight)),
+                              child: ArtThumb(url: m.artUri?.toString(), size: min(box.maxWidth, box.maxHeight)),
                             ),
                           ),
                   ),

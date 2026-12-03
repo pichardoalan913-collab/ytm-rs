@@ -41,7 +41,7 @@ class TrackTile extends StatelessWidget {
     final scope = AppScope.of(context);
     final scheme = Theme.of(context).colorScheme;
     return ListTile(
-      leading: Thumb(url: track.thumbUrl, size: 48),
+      leading: ArtThumb(url: track.thumbUrl, size: 48),
       title: Text(track.title, maxLines: 1, overflow: TextOverflow.ellipsis),
       subtitle: ListenableBuilder(
         listenable: scope.downloads,

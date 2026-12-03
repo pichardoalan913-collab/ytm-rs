@@ -56,7 +56,7 @@ class _Artist extends StatelessWidget {
           padding: const EdgeInsets.all(16),
           child: Column(
             children: [
-              Thumb(url: a.thumbUrl, size: 180, circle: true),
+              ArtThumb(url: a.thumbUrl, size: 180, circle: true),
               const SizedBox(height: 12),
               Text(a.name, style: Theme.of(context).textTheme.headlineSmall, textAlign: TextAlign.center),
               const SizedBox(height: 12),
