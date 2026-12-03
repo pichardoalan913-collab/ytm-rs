@@ -20,7 +20,9 @@ class PlayerService extends BaseAudioHandler with QueueHandler, SeekHandler {
     Playback? player,
     Stream<AudioInterruptionEvent>? interruptions,
     Stream<void>? becomingNoisy,
-  }) : _player = player ?? JustAudioPlayback() {
+    bool Function(String videoId)? isDownloaded,
+  })  : _player = player ?? JustAudioPlayback(),
+        _isDownloaded = isDownloaded {
     _subs = [
       _player.playingStream.listen((_) => _publishState()),
       _player.completedStream.listen((_) => unawaited(_advance(user: false))),
@@ -33,6 +35,9 @@ class PlayerService extends BaseAudioHandler with QueueHandler, SeekHandler {
   final MusicEngine _engine;
   final QueueModel _queue;
   final Playback _player;
+
+  /// Si una canción está descargada: sin red, las que no lo están se saltan con aviso.
+  final bool Function(String videoId)? _isDownloaded;
   late final List<StreamSubscription<Object?>> _subs;
   final _notice = ValueNotifier<String?>(null);
 
@@ -199,7 +204,7 @@ class PlayerService extends BaseAudioHandler with QueueHandler, SeekHandler {
           return;
         }
         debugPrint('prepare ${t.videoId} failed: $e');
-        _say(S.errorRed);
+        _say(_isDownloaded?.call(t.videoId) == false ? S.sinConexionCancion : S.errorRed);
         if (_queue.next(user: true) == null) {
           break;
         }

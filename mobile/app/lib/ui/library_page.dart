@@ -3,13 +3,15 @@ import 'package:material_ui/material_ui.dart';
 import '../engine/dto.dart';
 import 'app_scope.dart';
 import 'collection_page.dart';
+import 'downloads_page.dart';
 import 'settings_page.dart';
 import 'strings.dart';
 import 'widgets/card_tile.dart';
 import 'widgets/loader.dart';
 import 'widgets/track_tile.dart';
 
-/// "Me gusta", playlists, álbumes y artistas de la cuenta. Sin sesión, pide entrar.
+/// Descargas (siempre, también sin sesión ni red) y luego "Me gusta", playlists, álbumes
+/// y artistas de la cuenta. Sin sesión, pide entrar.
 class LibraryPage extends StatelessWidget {
   const LibraryPage({super.key});
 
@@ -21,19 +23,32 @@ class LibraryPage extends StatelessWidget {
         title: const Text(S.biblioteca),
         actions: const [SettingsButton()],
       ),
-      body: ListenableBuilder(
-        listenable: session,
-        builder: (context, _) {
-          if (!session.ready) {
-            return const Center(child: CircularProgressIndicator());
-          }
-          final account = session.account;
-          if (account == null) {
-            return const _SignedOut();
-          }
-          // Otra cuenta, otra biblioteca.
-          return _Library(key: ValueKey(account.name));
-        },
+      body: Column(
+        children: [
+          ListTile(
+            leading: const Icon(Icons.download_done),
+            title: const Text(S.descargas),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => openDownloads(context),
+          ),
+          const Divider(height: 1),
+          Expanded(
+            child: ListenableBuilder(
+              listenable: session,
+              builder: (context, _) {
+                if (!session.ready) {
+                  return const Center(child: CircularProgressIndicator());
+                }
+                final account = session.account;
+                if (account == null) {
+                  return const _SignedOut();
+                }
+                // Otra cuenta, otra biblioteca.
+                return _Library(key: ValueKey(account.name));
+              },
+            ),
+          ),
+        ],
       ),
     );
   }

@@ -36,6 +36,26 @@ abstract interface class MusicEngine {
 
   /// Vacía la caché de audio; devuelve los bytes liberados.
   Future<int> clearCache();
+
+  /// Descarga una canción con su portada y sus letras; `list`, el álbum o playlist del
+  /// que es (guardado antes con [saveList]).
+  Future<DownloadOutcome> downloadTrack(TrackDto track, {String? list});
+
+  /// Registra un álbum o una playlist descargada, con sus canciones en orden.
+  Future<void> saveList(CollectionDto collection, {required bool album});
+  Future<DownloadsDto> downloads();
+
+  /// Un álbum o playlist descargada, para abrirla sin red.
+  Future<CollectionDto?> downloadedList(String id);
+  Future<List<String>> downloadedIds();
+
+  /// Estas tres devuelven los bytes liberados.
+  Future<int> deleteDownload(String videoId);
+  Future<int> deleteDownloadedList(String id);
+  Future<int> deleteAllDownloads();
+
+  /// El espacio libre en el teléfono, si se sabe.
+  Future<int?> freeBytes();
 }
 
 /// Un error del motor, con su motivo (en inglés, como en el registro de ytm-rs).

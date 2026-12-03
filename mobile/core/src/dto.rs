@@ -55,7 +55,7 @@ pub struct SearchDto {
     pub playlists: Vec<CardDto>,
 }
 
-#[derive(Clone, Debug, PartialEq, Serialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct CollectionDto {
     pub id: String,
     pub title: String,

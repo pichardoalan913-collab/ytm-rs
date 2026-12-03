@@ -6,6 +6,7 @@ import '../engine/dto.dart';
 import 'app_scope.dart';
 import 'strings.dart';
 import 'widgets/card_tile.dart';
+import 'widgets/loader.dart';
 import 'widgets/track_tile.dart';
 
 /// Buscar canciones, álbumes, artistas y playlists. Una canción suena con su radio.
@@ -75,16 +76,7 @@ class _SearchPageState extends State<SearchPage> {
 
   Widget _results() {
     if (_failed) {
-      return Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Text(S.errorRed),
-            const SizedBox(height: 12),
-            FilledButton(onPressed: () => _search(_query), child: const Text(S.reintentar)),
-          ],
-        ),
-      );
+      return OfflineView(onRetry: () => _search(_query));
     }
     final found = _found;
     if (found == null) {

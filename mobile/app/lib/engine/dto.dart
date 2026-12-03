@@ -162,6 +162,15 @@ class CollectionDto {
 
   /// La playlist de la radio de la colección, si tiene.
   final String? mix;
+
+  Map<String, Object?> toJson() => {
+        'id': id,
+        'title': title,
+        'subtitle': subtitle,
+        'thumb_url': thumbUrl,
+        'tracks': [for (final t in tracks) t.toJson()],
+        'mix': mix,
+      };
 }
 
 class ArtistDto {
@@ -267,6 +276,38 @@ class LyricsDto {
   final bool synced;
   final List<LyricLineDto> lines;
   final String source;
+}
+
+/// Cómo terminó la descarga de una canción.
+enum DownloadOutcome {
+  saved,
+  alreadyThere,
+
+  /// YouTube no la da sin sesión.
+  unplayable;
+
+  static DownloadOutcome fromJson(Map<String, Object?> j) => switch (j['kind']) {
+        'saved' => saved,
+        'already_there' => alreadyThere,
+        _ => unplayable,
+      };
+}
+
+/// Todo lo descargado.
+class DownloadsDto {
+  const DownloadsDto({this.tracks = const [], this.lists = const [], this.bytes = 0});
+
+  factory DownloadsDto.fromJson(Map<String, Object?> j) => DownloadsDto(
+        tracks: _list(j['tracks'], TrackDto.fromJson),
+        lists: _list(j['lists'], CardDto.fromJson),
+        bytes: _int(j['bytes']) ?? 0,
+      );
+
+  final List<TrackDto> tracks;
+  final List<CardDto> lists;
+
+  /// Lo que ocupan, en bytes.
+  final int bytes;
 }
 
 /// Algo guardado en el Llavero, para dárselo al motor al abrir.

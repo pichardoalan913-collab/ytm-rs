@@ -35,5 +35,33 @@ abstract final class S {
   static const playlists = 'Playlists';
   static const sinResultados = 'Sin resultados';
 
+  static const descargar = 'Descargar';
+  static const descargado = 'Descargado';
+  static const quitarDescarga = 'Quitar descarga';
+  static const descargas = 'Descargas';
+  static const cancionesDescargadas = 'Canciones descargadas';
+  static const verDescargas = 'Ver descargas';
+  static const borrarDescargas = 'Borrar todas las descargas';
+  static const borrarDescargasPregunta = '¿Borrar todas las descargas? No se puede deshacer.';
+  static const borrar = 'Borrar';
+  static const cancelar = 'Cancelar';
+  static const sinEspacio = 'No queda espacio en el iPhone para más descargas';
+  static const sinConexionCancion = 'Sin conexión: esta canción no está descargada';
+
+  static const sinDescargas = 'Todavía no hay descargas';
+  static String descargando(int done, int total) => 'Descargando $done de $total';
+  static String nCanciones(int n) => n == 1 ? '1 canción' : '$n canciones';
+
   static String liberados(int bytes) => 'Se liberaron ${(bytes / (1024 * 1024)).round()} MB';
+
+  /// "1.2 GB" o "350 MB".
+  static String tamano(int bytes) {
+    const mb = 1024 * 1024;
+    if (bytes >= 1024 * mb) {
+      return '${(bytes / (1024 * mb)).toStringAsFixed(1)} GB';
+    }
+    return '${(bytes / mb).round()} MB';
+  }
+
+  static String ocupan(int bytes) => 'Descargas: ${tamano(bytes)}';
 }

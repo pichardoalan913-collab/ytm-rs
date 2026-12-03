@@ -46,6 +46,7 @@ mod shim;
 // Lo que la app usa del motor.
 pub mod audio_file;
 pub mod browse;
+pub mod downloads;
 pub mod dto;
 pub mod engine;
 pub mod ffi;

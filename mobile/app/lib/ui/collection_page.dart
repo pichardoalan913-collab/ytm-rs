@@ -11,11 +11,17 @@ import 'widgets/loader.dart';
 import 'widgets/thumb.dart';
 import 'widgets/track_tile.dart';
 
-/// Un álbum o una playlist: "Reproducir", "Aleatorio" y sus canciones.
+/// Un álbum o una playlist: "Reproducir", "Aleatorio", "Descargar" y sus canciones.
 class CollectionPage extends StatelessWidget {
-  const CollectionPage({super.key, required this.load});
+  const CollectionPage({super.key, required this.load, this.album = false, this.downloadable = true});
 
   final Future<CollectionDto> Function() load;
+
+  /// Un álbum (si no, una playlist), para guardarla así en las descargas.
+  final bool album;
+
+  /// Con el botón "Descargar" (no en "Canciones descargadas").
+  final bool downloadable;
 
   @override
   Widget build(BuildContext context) {
@@ -23,16 +29,18 @@ class CollectionPage extends StatelessWidget {
       appBar: AppBar(),
       body: Loader<CollectionDto>(
         load: load,
-        builder: (context, c) => _Collection(c),
+        builder: (context, c) => _Collection(c, album: album, downloadable: downloadable),
       ),
     );
   }
 }
 
 class _Collection extends StatelessWidget {
-  const _Collection(this.c);
+  const _Collection(this.c, {required this.album, required this.downloadable});
 
   final CollectionDto c;
+  final bool album;
+  final bool downloadable;
 
   @override
   Widget build(BuildContext context) {
@@ -77,12 +85,71 @@ class _Collection extends StatelessWidget {
                   ),
                 ],
               ),
+              if (downloadable && playable) ...[
+                const SizedBox(height: 8),
+                _DownloadButton(c, album: album),
+              ],
             ],
           ),
         ),
         for (var i = 0; i < tracks.length; i++)
           TrackTile(track: tracks[i], onTap: () => unawaited(player.playTracks(tracks, i))),
       ],
+    );
+  }
+}
+
+/// "Descargar", luego "Descargando 12 de 40" y al final "Descargado" (que la quita).
+class _DownloadButton extends StatelessWidget {
+  const _DownloadButton(this.c, {required this.album});
+
+  final CollectionDto c;
+  final bool album;
+
+  Future<void> _remove(BuildContext context) async {
+    final downloads = AppScope.of(context).downloads;
+    final remove = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(c.title),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(context).pop(false), child: const Text(S.cancelar)),
+          TextButton(onPressed: () => Navigator.of(context).pop(true), child: const Text(S.quitarDescarga)),
+        ],
+      ),
+    );
+    if (remove == true) {
+      await downloads.removeList(c);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final downloads = AppScope.of(context).downloads;
+    return ListenableBuilder(
+      listenable: downloads,
+      builder: (context, _) {
+        if (!downloads.isListRequested(c.id)) {
+          return TextButton.icon(
+            onPressed: () => unawaited(downloads.downloadCollection(c, album: album)),
+            icon: const Icon(Icons.download),
+            label: const Text(S.descargar),
+          );
+        }
+        final (done, total) = downloads.progressOf(c);
+        if (done < total) {
+          return TextButton.icon(
+            onPressed: null,
+            icon: const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)),
+            label: Text(S.descargando(done, total)),
+          );
+        }
+        return TextButton.icon(
+          onPressed: () => unawaited(_remove(context)),
+          icon: const Icon(Icons.download_done),
+          label: const Text(S.descargado),
+        );
+      },
     );
   }
 }

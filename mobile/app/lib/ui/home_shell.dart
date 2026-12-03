@@ -39,6 +39,7 @@ class _HomeShellState extends State<HomeShell> {
       final scope = _scope = AppScope.of(context);
       scope.player.notice.addListener(_onPlayerNotice);
       scope.session.notice.addListener(_onSessionNotice);
+      scope.downloads.notice.addListener(_onDownloadsNotice);
     }
   }
 
@@ -46,12 +47,15 @@ class _HomeShellState extends State<HomeShell> {
   void dispose() {
     _scope?.player.notice.removeListener(_onPlayerNotice);
     _scope?.session.notice.removeListener(_onSessionNotice);
+    _scope?.downloads.notice.removeListener(_onDownloadsNotice);
     super.dispose();
   }
 
   void _onPlayerNotice() => _show(_scope?.player.notice.value);
 
   void _onSessionNotice() => _show(_scope?.session.notice.value);
+
+  void _onDownloadsNotice() => _show(_scope?.downloads.notice.value);
 
   void _show(String? text) {
     if (text != null && mounted) {

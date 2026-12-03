@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart' show ChangeNotifier, ValueListenable, ValueNotifier, debugPrint;
 import 'package:flutter/widgets.dart' show BuildContext, InheritedWidget;
 
+import '../downloads/download_manager.dart';
 import '../engine/dto.dart';
 import '../engine/music_engine.dart';
 import '../player/player_service.dart';
@@ -117,18 +118,29 @@ class AppSession extends ChangeNotifier {
   }
 }
 
-/// El motor, el reproductor y la cuenta, para cualquier pantalla.
+/// El motor, el reproductor, la cuenta y las descargas, para cualquier pantalla.
 class AppScope extends InheritedWidget {
-  const AppScope({super.key, required this.engine, required this.player, required this.session, required super.child});
+  const AppScope({
+    super.key,
+    required this.engine,
+    required this.player,
+    required this.session,
+    required this.downloads,
+    required super.child,
+  });
 
   final MusicEngine engine;
   final PlayerService player;
   final AppSession session;
+  final DownloadManager downloads;
 
   /// No cambian mientras la app está abierta, así que no hace falta depender de ellos.
   static AppScope of(BuildContext context) => context.getInheritedWidgetOfExactType<AppScope>()!;
 
   @override
   bool updateShouldNotify(AppScope oldWidget) =>
-      engine != oldWidget.engine || player != oldWidget.player || session != oldWidget.session;
+      engine != oldWidget.engine ||
+      player != oldWidget.player ||
+      session != oldWidget.session ||
+      downloads != oldWidget.downloads;
 }

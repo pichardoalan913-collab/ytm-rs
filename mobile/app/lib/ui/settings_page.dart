@@ -18,9 +18,35 @@ class SettingsButton extends StatelessWidget {
   }
 }
 
-/// La cuenta (entrar y salir) y vaciar la caché de audio.
+/// La cuenta (entrar y salir), vaciar la caché de audio y lo que ocupan las descargas.
 class SettingsPage extends StatelessWidget {
   const SettingsPage({super.key});
+
+  Future<void> _clearDownloads(BuildContext context) async {
+    final downloads = AppScope.of(context).downloads;
+    final messenger = ScaffoldMessenger.of(context);
+    final yes = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        content: const Text(S.borrarDescargasPregunta),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(context).pop(false), child: const Text(S.cancelar)),
+          TextButton(onPressed: () => Navigator.of(context).pop(true), child: const Text(S.borrar)),
+        ],
+      ),
+    );
+    if (yes != true) {
+      return;
+    }
+    String text;
+    try {
+      text = S.liberados(await downloads.removeAll());
+    } on Exception catch (e) {
+      debugPrint('delete downloads failed: $e');
+      text = S.errorRed;
+    }
+    messenger.showSnackBar(SnackBar(content: Text(text)));
+  }
 
   Future<void> _clearCache(BuildContext context) async {
     final engine = AppScope.of(context).engine;
@@ -82,10 +108,69 @@ class SettingsPage extends StatelessWidget {
                 title: const Text(S.vaciarCache),
                 onTap: () => _clearCache(context),
               ),
+              const Divider(),
+              const _DownloadsSize(),
+              ListTile(
+                leading: const Icon(Icons.delete_forever),
+                title: const Text(S.borrarDescargas),
+                onTap: () => _clearDownloads(context),
+              ),
             ],
           );
         },
       ),
+    );
+  }
+}
+
+/// "Descargas: 1.2 GB", al día con lo que se baja o se borra.
+class _DownloadsSize extends StatefulWidget {
+  const _DownloadsSize();
+
+  @override
+  State<_DownloadsSize> createState() => _DownloadsSizeState();
+}
+
+class _DownloadsSizeState extends State<_DownloadsSize> {
+  AppScope? _scope;
+  int? _bytes;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_scope == null) {
+      _scope = AppScope.of(context)..downloads.addListener(_reload);
+      _reload();
+    }
+  }
+
+  Future<void> _reload() async {
+    final scope = _scope;
+    if (scope == null) {
+      return;
+    }
+    try {
+      final bytes = (await scope.engine.downloads()).bytes;
+      if (mounted) {
+        setState(() => _bytes = bytes);
+      }
+    } on Exception catch (e) {
+      debugPrint('downloads size failed: $e');
+    }
+  }
+
+  @override
+  void dispose() {
+    _scope?.downloads.removeListener(_reload);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final bytes = _bytes;
+    return ListTile(
+      leading: const Icon(Icons.download_done),
+      title: Text(bytes == null ? S.descargas : S.ocupan(bytes)),
     );
   }
 }

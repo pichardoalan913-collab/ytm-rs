@@ -151,4 +151,37 @@ class RustEngine implements MusicEngine {
 
   @override
   Future<int> clearCache() async => (await _request('clear_cache') as num).toInt();
+
+  @override
+  Future<DownloadOutcome> downloadTrack(TrackDto track, {String? list}) async =>
+      DownloadOutcome.fromJson(await _object('download_track', {'track': track.toJson(), 'list': list}));
+
+  @override
+  Future<void> saveList(CollectionDto collection, {required bool album}) =>
+      _request('save_list', {'collection': collection.toJson(), 'kind': album ? 'album' : 'playlist'});
+
+  @override
+  Future<DownloadsDto> downloads() async => DownloadsDto.fromJson(await _object('downloads'));
+
+  @override
+  Future<CollectionDto?> downloadedList(String id) async {
+    final found = await _request('downloaded_list', {'id': id});
+    return found == null ? null : CollectionDto.fromJson(found as Map<String, Object?>);
+  }
+
+  @override
+  Future<List<String>> downloadedIds() async => [for (final id in await _request('downloaded_ids') as List<Object?>) id as String];
+
+  @override
+  Future<int> deleteDownload(String videoId) async => (await _request('delete_download', {'id': videoId}) as num).toInt();
+
+  @override
+  Future<int> deleteDownloadedList(String id) async =>
+      (await _request('delete_downloaded_list', {'id': id}) as num).toInt();
+
+  @override
+  Future<int> deleteAllDownloads() async => (await _request('delete_all_downloads') as num).toInt();
+
+  @override
+  Future<int?> freeBytes() async => (await _request('free_bytes') as num?)?.toInt();
 }

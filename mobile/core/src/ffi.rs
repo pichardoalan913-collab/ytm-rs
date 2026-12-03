@@ -19,7 +19,8 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
 use crate::audio_file::{self, Prepared};
-use crate::dto::TrackDto;
+use crate::downloads::{self, ListKind};
+use crate::dto::{CollectionDto, TrackDto};
 use crate::engine::{self, engine, rt};
 use crate::{browse, lyrics_api, session};
 
@@ -126,6 +127,12 @@ fn answer(reply: Reply, id: i64, out: anyhow::Result<Value>) {
     reply(id, text.into_raw());
 }
 
+/// Un argumento JSON con su tipo.
+fn arg<T: serde::de::DeserializeOwned>(args: &Value, name: &str) -> anyhow::Result<T> {
+    let v = args.get(name).cloned().ok_or_else(|| anyhow::anyhow!("missing `{name}`"))?;
+    Ok(serde_json::from_value(v)?)
+}
+
 fn text_arg(args: &Value, name: &str) -> anyhow::Result<String> {
     args.get(name).and_then(Value::as_str).map(str::to_owned).ok_or_else(|| anyhow::anyhow!("missing `{name}`"))
 }
@@ -177,6 +184,21 @@ async fn dispatch(method: String, args: Value) -> anyhow::Result<Value> {
             serde_json::to_value(changes)?
         }
         "clear_cache" => json!(engine()?.cache.clear()?),
+        "download_track" => {
+            let list: Option<String> = args.get("list").cloned().map(serde_json::from_value).transpose()?.flatten();
+            serde_json::to_value(downloads::download_track(&arg::<TrackDto>(&args, "track")?, list.as_deref()).await?)?
+        }
+        "save_list" => {
+            engine()?.downloads.save_list(&arg::<CollectionDto>(&args, "collection")?, arg::<ListKind>(&args, "kind")?)?;
+            Value::Null
+        }
+        "downloads" => serde_json::to_value(engine()?.downloads.all())?,
+        "downloaded_list" => serde_json::to_value(engine()?.downloads.list(&text_arg(&args, "id")?))?,
+        "downloaded_ids" => serde_json::to_value(engine()?.downloads.ids())?,
+        "delete_download" => json!(engine()?.downloads.delete_track(&text_arg(&args, "id")?)?),
+        "delete_downloaded_list" => json!(engine()?.downloads.delete_list(&text_arg(&args, "id")?)?),
+        "delete_all_downloads" => json!(engine()?.downloads.delete_all()?),
+        "free_bytes" => json!(downloads::free_bytes(&engine()?.data_dir)),
         other => anyhow::bail!("unknown method `{other}`"),
     })
 }

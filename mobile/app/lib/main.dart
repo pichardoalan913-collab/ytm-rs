@@ -9,6 +9,7 @@ import 'package:just_audio_media_kit/just_audio_media_kit.dart';
 import 'package:path_provider/path_provider.dart';
 
 import 'app.dart';
+import 'downloads/download_manager.dart';
 import 'engine/dto.dart';
 import 'engine/music_engine.dart';
 import 'engine/rust_engine.dart';
@@ -63,16 +64,19 @@ Future<void> bootstrap(MusicEngine Function() makeEngine) async {
   );
   unawaited(session.refresh());
   SessionSync(engine, store, onSignedOut: () => unawaited(session.revoked())).start();
-  runApp(appWith(engine, await _player(engine), session: session));
+  // La cola de descargas va junto a los datos del motor y se retoma al abrir.
+  final downloads = DownloadManager(engine, data);
+  unawaited(downloads.init());
+  runApp(appWith(engine, await _player(engine, downloads.isDownloaded), session: session, downloads: downloads));
 }
 
 /// En el iPhone, el reproductor va por audio_service (segundo plano y pantalla de
 /// bloqueo) con la sesión de audio de música: pausa en una llamada y al desconectar los
-/// audífonos. En Windows, directo.
-Future<PlayerService> _player(MusicEngine engine) async {
+/// audífonos. En Windows, directo. `isDownloaded` le dice cuáles suenan sin red.
+Future<PlayerService> _player(MusicEngine engine, bool Function(String videoId) isDownloaded) async {
   final queue = QueueModel();
   if (!Platform.isIOS) {
-    return PlayerService(engine, queue);
+    return PlayerService(engine, queue, isDownloaded: isDownloaded);
   }
   final session = await AudioSession.instance;
   await session.configure(const AudioSessionConfiguration.music());
@@ -82,6 +86,7 @@ Future<PlayerService> _player(MusicEngine engine) async {
       queue,
       interruptions: session.interruptionEventStream,
       becomingNoisy: session.becomingNoisyEventStream,
+      isDownloaded: isDownloaded,
     ),
     config: const AudioServiceConfig(androidNotificationChannelName: 'ytm-rs'),
   );

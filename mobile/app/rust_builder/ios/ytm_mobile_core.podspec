@@ -13,8 +13,9 @@ Pod::Spec.new do |s|
   s.source_files     = 'Classes/**/*'
   s.dependency 'Flutter'
   s.platform         = :ios, '13.0'
-  # Lo que piden reqwest (native-tls) y la biblioteca estándar de Rust en iOS.
-  s.frameworks       = 'Security', 'CoreFoundation', 'SystemConfiguration'
+  # Lo que piden reqwest (native-tls) y la biblioteca estándar de Rust en iOS, y
+  # Foundation para Classes/backup.m.
+  s.frameworks       = 'Security', 'CoreFoundation', 'SystemConfiguration', 'Foundation'
   s.pod_target_xcconfig = {
     'DEFINES_MODULE' => 'YES',
     'OTHER_LDFLAGS' => '-force_load "${PODS_TARGET_SRCROOT}/libytm_mobile_core.a"',

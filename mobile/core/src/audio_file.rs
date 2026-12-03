@@ -404,14 +404,16 @@ pub(crate) async fn prepare_with(r: &impl Resolver, http: &reqwest::Client, cach
     Ok(Prepared::Unplayable(refusals.join("; ")))
 }
 
-/// [`prepare_with`] con las rutas de verdad y la caché del motor.
+/// La canción para sonar con las rutas de verdad: la descargada si está, si no la de la
+/// caché del motor.
 pub async fn prepare(video_id: &str, keep: &[&str]) -> anyhow::Result<Prepared> {
     let e = engine()?;
-    prepare_with(&InnertubeResolver(e), &e.http, &e.cache, video_id, keep).await
+    crate::downloads::prepare_from(&e.downloads, &InnertubeResolver(e), &e.http, &e.cache, video_id, keep).await
 }
 
+/// El servidor y el resolver de prueba también los usan las pruebas de las descargas.
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use std::sync::atomic::{AtomicUsize, Ordering};
 
     use tokio::io::{AsyncReadExt, AsyncWriteExt};
@@ -422,17 +424,17 @@ mod tests {
     const KIB: usize = 1024;
 
     /// Lo que contesta el servidor de prueba.
-    enum Reply {
+    pub(crate) enum Reply {
         Body(Vec<u8>),
         Status(u16),
         /// Anuncia `declared` bytes, manda estos y cierra.
         Cut(Vec<u8>, usize),
     }
 
-    type Handler = Arc<dyn Fn(&str) -> Reply + Send + Sync>;
+    pub(crate) type Handler = Arc<dyn Fn(&str) -> Reply + Send + Sync>;
 
     /// Un servidor HTTP mínimo en 127.0.0.1; `handler` recibe la ruta con su consulta.
-    async fn serve(handler: Handler) -> String {
+    pub(crate) async fn serve(handler: Handler) -> String {
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
         let addr = listener.local_addr().unwrap();
         tokio::spawn(async move {
@@ -464,7 +466,7 @@ mod tests {
     }
 
     /// El `&range=a-b` de una petición.
-    fn range(target: &str) -> (usize, usize) {
+    pub(crate) fn range(target: &str) -> (usize, usize) {
         let r = target.split("range=").nth(1).unwrap();
         let (a, b) = r.split_once('-').unwrap();
         (a.parse().unwrap(), b.parse().unwrap())
@@ -476,14 +478,14 @@ mod tests {
 
     /// Un resolver que da URLs del servidor de prueba y cuenta las llamadas.
     #[derive(Default)]
-    struct Fake {
-        file: Option<(String, u64)>,
-        segments: Vec<String>,
-        calls: AtomicUsize,
+    pub(crate) struct Fake {
+        pub(crate) file: Option<(String, u64)>,
+        pub(crate) segments: Vec<String>,
+        pub(crate) calls: AtomicUsize,
     }
 
     impl Fake {
-        fn calls(&self) -> usize {
+        pub(crate) fn calls(&self) -> usize {
             self.calls.load(Ordering::SeqCst)
         }
     }
@@ -511,19 +513,19 @@ mod tests {
         }
     }
 
-    fn cache(name: &str, limit: u64) -> AudioCache {
+    pub(crate) fn cache(name: &str, limit: u64) -> AudioCache {
         let dir = std::env::temp_dir().join(format!("ytm-mobile-audio-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         AudioCache::new(dir, limit)
     }
 
-    fn pattern(len: usize) -> Vec<u8> {
+    pub(crate) fn pattern(len: usize) -> Vec<u8> {
         (0..len).map(|i| (i % 251) as u8).collect()
     }
 
     /// Sirve `body` por rangos en `/f`.
-    fn serving(body: Vec<u8>) -> Handler {
+    pub(crate) fn serving(body: Vec<u8>) -> Handler {
         Arc::new(move |t: &str| {
             let (a, b) = range(t);
             Reply::Body(body[a..=b].to_vec())

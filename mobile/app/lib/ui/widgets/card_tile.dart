@@ -16,7 +16,7 @@ void openCard(BuildContext context, CardDto card) {
   final nav = Navigator.of(context);
   switch (card.target) {
     case AlbumTarget(:final id):
-      nav.push(MaterialPageRoute<void>(builder: (_) => CollectionPage(load: () => scope.engine.album(id))));
+      nav.push(MaterialPageRoute<void>(builder: (_) => CollectionPage(load: () => scope.engine.album(id), album: true)));
     case PlaylistTarget(:final id):
       nav.push(MaterialPageRoute<void>(builder: (_) => CollectionPage(load: () => scope.engine.playlist(id))));
     case ArtistTarget(:final id):

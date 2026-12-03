@@ -4,7 +4,7 @@
 
 use std::collections::HashMap;
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 use crate::dto::TrackDto;
 use crate::engine::engine;
@@ -12,7 +12,7 @@ use crate::lyrics::{self, LyricsSet, Provider, SyncKind};
 use crate::model::{Link, Track};
 use crate::ytm;
 
-#[derive(Clone, Debug, PartialEq, Serialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct LyricLineDto {
     pub start_ms: i32,
     pub end_ms: i32,
@@ -20,7 +20,7 @@ pub struct LyricLineDto {
     pub text: String,
 }
 
-#[derive(Clone, Debug, PartialEq, Serialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct LyricsDto {
     /// Con tiempos: la app resalta la línea que suena.
     pub synced: bool,
@@ -61,9 +61,17 @@ fn track_of(t: &TrackDto) -> Track {
     }
 }
 
-/// La letra de una canción, o None si ninguna fuente la tiene. Sin duración (algunas
-/// filas de Inicio) solo salen letras sin tiempos: la app pone la del reproductor.
+/// La letra de una canción: la guardada al descargarla (sin red), o la de las fuentes.
 pub async fn lyrics(t: &TrackDto) -> anyhow::Result<Option<LyricsDto>> {
+    if let Some(saved) = engine()?.downloads.saved_lyrics(&t.video_id) {
+        return Ok(Some(saved));
+    }
+    fetch(t).await
+}
+
+/// La letra de las fuentes, o None si ninguna la tiene. Sin duración (algunas filas de
+/// Inicio) solo salen letras sin tiempos: la app pone la del reproductor.
+pub async fn fetch(t: &TrackDto) -> anyhow::Result<Option<LyricsDto>> {
     let e = engine()?;
     let track = track_of(t);
     let artist = track.artist_line();
