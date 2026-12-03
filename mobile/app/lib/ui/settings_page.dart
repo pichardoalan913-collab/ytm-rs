@@ -49,7 +49,7 @@ class SettingsPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final session = AppScope.of(context).session;
-    final signIn = session.signInFlow;
+    final canSignIn = session.signInFlow != null;
     return Scaffold(
       appBar: AppBar(title: const Text(S.ajustes)),
       body: ListenableBuilder(
@@ -73,8 +73,8 @@ class SettingsPage extends StatelessWidget {
                 ListTile(
                   leading: const Icon(Icons.login),
                   title: const Text(S.iniciarSesion),
-                  enabled: signIn != null,
-                  onTap: signIn == null ? null : () => signIn(context),
+                  enabled: canSignIn,
+                  onTap: canSignIn ? () => session.signIn(context) : null,
                 ),
               const Divider(),
               ListTile(

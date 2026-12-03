@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:audio_service/audio_service.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../player/player_service.dart';
 import 'app_scope.dart';
 import 'home_page.dart';
 import 'library_page.dart';
@@ -29,22 +28,32 @@ class _HomeShellState extends State<HomeShell> {
   /// Una pestaña se arma la primera vez que se abre.
   final _visited = <int>{0};
   int _tab = 0;
-  PlayerService? _player;
+
+  /// De dónde vienen los avisos que se muestran abajo: el reproductor y la cuenta.
+  AppScope? _scope;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _player ??= AppScope.of(context).player..notice.addListener(_onNotice);
+    if (_scope == null) {
+      final scope = _scope = AppScope.of(context);
+      scope.player.notice.addListener(_onPlayerNotice);
+      scope.session.notice.addListener(_onSessionNotice);
+    }
   }
 
   @override
   void dispose() {
-    _player?.notice.removeListener(_onNotice);
+    _scope?.player.notice.removeListener(_onPlayerNotice);
+    _scope?.session.notice.removeListener(_onSessionNotice);
     super.dispose();
   }
 
-  void _onNotice() {
-    final text = _player?.notice.value;
+  void _onPlayerNotice() => _show(_scope?.player.notice.value);
+
+  void _onSessionNotice() => _show(_scope?.session.notice.value);
+
+  void _show(String? text) {
     if (text != null && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
     }

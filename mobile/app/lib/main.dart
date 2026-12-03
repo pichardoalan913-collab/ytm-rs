@@ -1,16 +1,22 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:audio_service/audio_service.dart';
 import 'package:audio_session/audio_session.dart';
 import 'package:flutter/widgets.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:just_audio_media_kit/just_audio_media_kit.dart';
 import 'package:path_provider/path_provider.dart';
 
 import 'app.dart';
+import 'engine/dto.dart';
 import 'engine/music_engine.dart';
 import 'engine/rust_engine.dart';
 import 'player/player_service.dart';
 import 'player/queue_model.dart';
+import 'session/session_store.dart';
+import 'session/sign_in_page.dart';
+import 'ui/app_scope.dart';
 
 Future<void> main() => bootstrap(RustEngine.open);
 
@@ -25,13 +31,23 @@ Future<void> bootstrap(MusicEngine Function() makeEngine) async {
   final data = await getApplicationSupportDirectory();
   final cache = await getApplicationCacheDirectory();
   final locale = WidgetsBinding.instance.platformDispatcher.locale;
+  // La sesión de Google, en el Llavero; se puede leer con la pantalla bloqueada después
+  // del primer desbloqueo, para que el segundo plano no la pierda.
+  final store = SessionStore(
+    const FlutterSecureStorage(iOptions: IOSOptions(accessibility: KeychainAccessibility.first_unlock)),
+  );
+  var vault = const <VaultEntryDto>[];
+  try {
+    vault = await store.load();
+  } on Exception catch (e) {
+    debugPrint('keychain read failed: $e');
+  }
   try {
     await engine.initEngine(
       dataDir: data.path,
       cacheDir: '${cache.path}${Platform.pathSeparator}audio',
       cacheLimitMb: 500,
-      // Lo guardado en el Llavero llega con el inicio de sesión.
-      vault: const [],
+      vault: vault,
       hl: locale.languageCode,
       gl: locale.countryCode,
     );
@@ -39,7 +55,15 @@ Future<void> bootstrap(MusicEngine Function() makeEngine) async {
     // La pantalla lo muestra al primer pedido ("motor no iniciado").
     debugPrint('engine init failed: $e');
   }
-  runApp(appWith(engine, await _player(engine)));
+  final session = AppSession(
+    engine,
+    store: store,
+    signInFlow: SignInPage.open,
+    forgetWebCookies: SignInPage.forgetCookies,
+  );
+  unawaited(session.refresh());
+  SessionSync(engine, store, onSignedOut: () => unawaited(session.revoked())).start();
+  runApp(appWith(engine, await _player(engine), session: session));
 }
 
 /// En el iPhone, el reproductor va por audio_service (segundo plano y pantalla de

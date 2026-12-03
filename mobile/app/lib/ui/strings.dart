@@ -20,6 +20,8 @@ abstract final class S {
   static const cerrarSesion = 'Cerrar sesión';
   static const vaciarCache = 'Vaciar caché';
   static const iniciaSesionBiblioteca = 'Inicia sesión para ver tu biblioteca';
+  static const sesionCerrada = 'Tu sesión se cerró. Inicia sesión otra vez.';
+  static const noSePudoIniciar = 'No se pudo iniciar sesión. Inténtalo de nuevo.';
 
   static const meGusta = 'Me gusta';
   static const reproducir = 'Reproducir';

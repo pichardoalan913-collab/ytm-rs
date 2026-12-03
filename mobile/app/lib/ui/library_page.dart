@@ -44,7 +44,7 @@ class _SignedOut extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final signIn = AppScope.of(context).session.signInFlow;
+    final session = AppScope.of(context).session;
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(24),
@@ -54,7 +54,7 @@ class _SignedOut extends StatelessWidget {
             const Text(S.iniciaSesionBiblioteca, textAlign: TextAlign.center),
             const SizedBox(height: 16),
             FilledButton.icon(
-              onPressed: signIn == null ? null : () => signIn(context),
+              onPressed: session.signInFlow == null ? null : () => session.signIn(context),
               icon: const Icon(Icons.login),
               label: const Text(S.iniciarSesion),
             ),

@@ -1,22 +1,34 @@
-import 'package:flutter/foundation.dart' show ChangeNotifier, debugPrint;
+import 'package:flutter/foundation.dart' show ChangeNotifier, ValueListenable, ValueNotifier, debugPrint;
 import 'package:flutter/widgets.dart' show BuildContext, InheritedWidget;
 
 import '../engine/dto.dart';
 import '../engine/music_engine.dart';
 import '../player/player_service.dart';
+import '../session/session_store.dart';
+import 'strings.dart';
 
 /// La cuenta de YouTube Music en la app: quién entró y qué canciones le gustan.
 class AppSession extends ChangeNotifier {
-  AppSession(this._engine, {this.signInFlow});
+  AppSession(this._engine, {this.store, this.signInFlow, this.forgetWebCookies});
 
   final MusicEngine _engine;
 
-  /// Abre el inicio de sesión con Google; null mientras la app no lo tenga.
-  final Future<void> Function(BuildContext context)? signInFlow;
+  /// Dónde se guarda la sesión (el Llavero); null en las pruebas.
+  final SessionStore? store;
+
+  /// Abre el inicio de sesión con Google y dice si entró; null si la app no lo tiene.
+  final Future<bool> Function(BuildContext context)? signInFlow;
+
+  /// Borra las cookies del WebView del inicio de sesión.
+  final Future<void> Function()? forgetWebCookies;
 
   AccountDto? _account;
   bool _ready = false;
   final _liked = <String>{};
+  final _notice = ValueNotifier<String?>(null);
+
+  /// Un aviso para mostrar: [S.sesionCerrada] cuando Google cerró la sesión.
+  ValueListenable<String?> get notice => _notice;
 
   AccountDto? get account => _account;
 
@@ -41,11 +53,47 @@ class AppSession extends ChangeNotifier {
     }
   }
 
+  /// Abre el inicio de sesión; si entra, guarda la sesión enseguida y lee la cuenta.
+  Future<void> signIn(BuildContext context) async {
+    final flow = signInFlow;
+    if (flow == null || !await flow(context)) {
+      return;
+    }
+    await persist();
+    await refresh();
+  }
+
+  /// Guarda en el Llavero lo que cambió en el vault del motor.
+  Future<void> persist() async {
+    final s = store;
+    if (s != null) {
+      await s.apply(await _engine.takeVaultChanges());
+    }
+  }
+
+  /// Cerrar sesión borra el Llavero y las cookies del WebView.
   Future<void> signOut() async {
     await _engine.signOut();
+    await _forget();
+  }
+
+  /// Google cerró la sesión: queda sin sesión y avisa.
+  Future<void> revoked() async {
+    await _forget();
+    _notice.value = null;
+    _notice.value = S.sesionCerrada;
+  }
+
+  Future<void> _forget() async {
     _account = null;
     _liked.clear();
     notifyListeners();
+    await store?.clear();
+    try {
+      await forgetWebCookies?.call();
+    } on Exception catch (e) {
+      debugPrint('forget cookies failed: $e');
+    }
   }
 
   /// Marca o desmarca "Me gusta"; si YouTube no lo acepta, lo deja como estaba.

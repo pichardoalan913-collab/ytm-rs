@@ -15,6 +15,8 @@ class FakeEngine implements MusicEngine {
     this.networkError = const {},
     this.signedIn = false,
     this.homeFailsOnce = false,
+    this.signedOutOnce = false,
+    this.vaultChanges = const [],
   });
 
   final List<TrackDto> songs;
@@ -23,8 +25,16 @@ class FakeEngine implements MusicEngine {
   final Set<String> networkError;
   final bool signedIn;
   final bool homeFailsOnce;
+
+  /// Google cerró la sesión: `takeSignedOut` da true la primera vez.
+  final bool signedOutOnce;
+
+  /// Lo que `takeVaultChanges` da la primera vez (cookies rotadas).
+  final List<VaultChangeDto> vaultChanges;
   final calls = <String>[];
   bool _homeFailed = false;
+  bool _signedOutTaken = false;
+  bool _vaultTaken = false;
 
   @override
   Future<void> initEngine({
@@ -126,10 +136,18 @@ class FakeEngine implements MusicEngine {
   Future<void> signOut() async => calls.add('signOut');
 
   @override
-  Future<bool> takeSignedOut() async => false;
+  Future<bool> takeSignedOut() async {
+    final first = signedOutOnce && !_signedOutTaken;
+    _signedOutTaken = true;
+    return first;
+  }
 
   @override
-  Future<List<VaultChangeDto>> takeVaultChanges() async => const [];
+  Future<List<VaultChangeDto>> takeVaultChanges() async {
+    final first = _vaultTaken ? const <VaultChangeDto>[] : vaultChanges;
+    _vaultTaken = true;
+    return first;
+  }
 
   @override
   Future<int> clearCache() async {
